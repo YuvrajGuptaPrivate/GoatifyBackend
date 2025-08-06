@@ -88,5 +88,32 @@ if (Buffer.isBuffer(req.body)) {
 });
 
 
+router.post('/login', async (req, res) => {
+  const { email, password } = req.body;
+
+  if (!email || !password) {
+    return res.status(400).json({ status: 400, error: 'Email and password are required' });
+  }
+
+  try {
+    const user = await User.findOne({ email });
+    if (!user) {
+      return res.status(401).json({ status: 401, error: 'Invalid credentials' });
+    }
+
+    const isMatch = await bcrypt.compare(password, user.password);
+    if (!isMatch) {
+      return res.status(401).json({ status: 401, error: 'Invalid credentials' });
+    }
+
+    const { password: _, ...userData } = user.toObject();
+
+    return res.status(200).json({ status: 200, user: userData });
+  } catch (err) {
+    console.error('Login error:', err);
+    return res.status(500).json({ status: 500, error: 'Server error' });
+  }
+});
+
 
 export default router;
